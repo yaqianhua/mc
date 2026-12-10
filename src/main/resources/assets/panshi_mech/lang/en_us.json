@@ -1,0 +1,20 @@
+{
+  "entity.panshi_mech.missile": "Panshi Missile",
+  "key.panshi_mech.fire_missiles": "Fire Shoulder Missiles",
+  "hud.panshi_mech.fuel": "FUEL",
+  "hud.panshi_mech.heat": "CANNON HEAT",
+  "hud.panshi_mech.overheat": "OVERHEATED",
+  "hud.panshi_mech.missiles": "MISSILES",
+  "hud.panshi_mech.lock": "LOCK: ",
+  "hud.panshi_mech.no_lock": "NO LOCK",
+  "entity.panshi_mech.mech": "Panshi Heavy Mech",
+  "item.panshi_mech.mech_core": "Panshi Mech Core",
+  "key.panshi_mech.switch_weapon": "Switch Left Weapon",
+  "key.category.panshi_mech.controls": "Panshi Heavy Mech",
+  "hud.panshi_mech.fist": "LEFT: POWER FIST",
+  "hud.panshi_mech.blade": "LEFT: CHAINBLADE",
+  "hud.panshi_mech.hull": "HULL",
+  "hud.panshi_mech.speed": "SPEED",
+  "hud.panshi_mech.sealing": "SEALING HATCH",
+  "hud.panshi_mech.warning": "WARNING: HULL CRITICAL"
+}

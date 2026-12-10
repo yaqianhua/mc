@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "panshi_mech",
+  "version": "${version}",
+  "name": "磐石重裝機甲",
+  "description": "可從背後踏入駕駛的 2.5 格高重裝機甲。",
+  "authors": [
+    "Yaqianhua"
+  ],
+  "license": "CC0-1.0",
+  "icon": "assets/panshi_mech/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.panshi.mech.PanshiMech"
+    ],
+    "client": [
+      "com.panshi.mech.client.PanshiMechClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "panshi_mech.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

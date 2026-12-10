@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.panshi.mech.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "EntityRenderDispatcherMixin",
+    "FirstPersonHandsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

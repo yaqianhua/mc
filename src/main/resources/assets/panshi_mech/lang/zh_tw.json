@@ -1,0 +1,20 @@
+{
+  "entity.panshi_mech.missile": "磐石飛彈",
+  "key.panshi_mech.fire_missiles": "發射肩載飛彈",
+  "hud.panshi_mech.fuel": "噴射燃料",
+  "hud.panshi_mech.heat": "機砲溫度",
+  "hud.panshi_mech.overheat": "機砲過熱",
+  "hud.panshi_mech.missiles": "飛彈",
+  "hud.panshi_mech.lock": "鎖定：",
+  "hud.panshi_mech.no_lock": "未鎖定",
+  "entity.panshi_mech.mech": "磐石重裝機甲",
+  "item.panshi_mech.mech_core": "磐石機甲核心",
+  "key.panshi_mech.switch_weapon": "切換左手武器",
+  "key.category.panshi_mech.controls": "磐石重裝機甲",
+  "hud.panshi_mech.fist": "左手：動力拳",
+  "hud.panshi_mech.blade": "左手：鏈鋸刃",
+  "hud.panshi_mech.hull": "裝甲",
+  "hud.panshi_mech.speed": "速度",
+  "hud.panshi_mech.sealing": "艙門鎖定中",
+  "hud.panshi_mech.warning": "警告：裝甲嚴重受損"
+}
