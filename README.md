@@ -8,7 +8,7 @@
 - 直接進遊戲測試：把 `build` 換成 `runClient`
 - 沒有電腦：推到 GitHub，Actions 會自動編譯，完成後下載 Artifacts
 
-成品是 `build/libs/panshi-mech-1.2.0.jar`（不是 `-sources`），和 Fabric API 一起放進 `mods`。多人遊戲時，伺服器和每位玩家都要裝。
+成品是 `build/libs/panshi-mech-1.2.1.jar`（不是 `-sources`），和 Fabric API 一起放進 `mods`。多人遊戲時，伺服器和每位玩家都要裝。
 
 ## 操作
 
