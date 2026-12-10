@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -63,12 +64,25 @@ public class MechEntity extends PathfinderMob {
 	private static final double JET_MAX_RISE = 0.36;
 	private static final double JET_FORWARD = 0.045;
 
-	private static final int CANNON_INTERVAL = 3; // 每幾刻射一發
+	// 12 連裝機砲：一次齊射 12 發
+	private static final int CANNON_BARRELS = 12;
+	private static final int CANNON_INTERVAL = 30; // 兩次齊射的間隔，20 = 1 秒
 	private static final ResourceKey<DamageType> CANNON_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, PanshiMech.id("cannon"));
-	private static final float CANNON_DAMAGE = 3.5F;
+	private static final float CANNON_DAMAGE = 8.0F; // 每發；12 發全中是 96
+	private static final double CANNON_SPREAD = 0.022;
 	private static final double CANNON_RANGE = 48.0;
 	private static final float CANNON_MAX_HARDNESS = 5.0F; // 打得碎的最硬方塊：石頭 1.5、礦石 3、鐵方塊 5、黑曜石 50
-	private static final int HEAT_PER_SHOT = 5; // 滿 100 過熱
+	private static final int CANNON_HEAT = 25; // 每次齊射增加的溫度，滿 100 過熱
+
+	// 旋轉機槍：要先轉起來，之後每刻一發
+	private static final ResourceKey<DamageType> GATLING_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, PanshiMech.id("gatling"));
+	private static final float GATLING_DAMAGE = 2.5F;
+	private static final double GATLING_SPREAD = 0.014;
+	private static final double GATLING_RANGE = 64.0;
+	private static final float GATLING_MAX_HARDNESS = 0.8F; // 只打得碎泥土、玻璃、樹葉這類軟方塊
+	private static final int GATLING_HEAT = 1;
+	private static final float GATLING_SPIN = 1.0F; // 轉到這個速度才開火，約半秒
+
 	private static final int HEAT_RESUME = 30; // 過熱後降到這裡才能再開火
 
 	public static final int MAX_MISSILES = 6;
@@ -78,6 +92,7 @@ public class MechEntity extends PathfinderMob {
 	private static final double LOCK_CONE = 0.94; // 越接近 1，鎖定範圍越窄
 
 	public static final int SWING_TICKS = 8;
+	private static final int RECOIL_TICKS = 8;
 
 	private static final EntityDataAccessor<Boolean> HATCH_OPEN = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> BLADE_MODE = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.BOOLEAN);
@@ -86,6 +101,10 @@ public class MechEntity extends PathfinderMob {
 	private static final EntityDataAccessor<Boolean> JETTING = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> FIRING = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> OVERHEATED = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> GATLING_MODE = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> GUN_OVERHEATED = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Integer> GUN_HEAT = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> VOLLEY_COUNT = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> HEAT = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> MISSILES = SynchedEntityData.defineId(MechEntity.class, EntityDataSerializers.INT);
 
@@ -98,6 +117,7 @@ public class MechEntity extends PathfinderMob {
 	private float barrelSpin;
 	private float barrelSpinO;
 	private float barrelSpeed;
+	private int recoilTicks;
 
 	// 噴射：移動由駕駛員的客戶端計算，所以客戶端要先有自己的判斷
 	private int fuel = MAX_FUEL;
@@ -144,6 +164,10 @@ public class MechEntity extends PathfinderMob {
 		builder.define(FIRING, false);
 		builder.define(OVERHEATED, false);
 		builder.define(HEAT, 0);
+		builder.define(GATLING_MODE, false);
+		builder.define(GUN_OVERHEATED, false);
+		builder.define(GUN_HEAT, 0);
+		builder.define(VOLLEY_COUNT, 0);
 		builder.define(MISSILES, MAX_MISSILES);
 	}
 
@@ -153,6 +177,8 @@ public class MechEntity extends PathfinderMob {
 
 		if (data == SWING_COUNT && this.tickCount > 1) {
 			this.swingTicks = SWING_TICKS;
+		} else if (data == VOLLEY_COUNT && this.tickCount > 1) {
+			this.recoilTicks = RECOIL_TICKS;
 		}
 	}
 
@@ -180,6 +206,10 @@ public class MechEntity extends PathfinderMob {
 			this.swingTicks--;
 		}
 
+		if (this.recoilTicks > 0) {
+			this.recoilTicks--;
+		}
+
 		this.airTicks = this.onGround() ? 0 : this.airTicks + 1;
 
 		if (this.isJetting()) {
@@ -189,7 +219,7 @@ public class MechEntity extends PathfinderMob {
 		}
 
 		this.barrelSpinO = this.barrelSpin;
-		this.barrelSpeed = approach(this.barrelSpeed, this.isCannonFiring() ? 1.1F : 0.0F, 0.08F);
+		this.barrelSpeed = approach(this.barrelSpeed, this.isGatlingFiring() ? 1.1F : 0.0F, 0.1F);
 		this.barrelSpin += this.barrelSpeed;
 
 		if (this.level().isClientSide()) {
@@ -412,6 +442,10 @@ public class MechEntity extends PathfinderMob {
 
 		switch (action) {
 			case MechActionPayload.CANNON_START -> this.entityData.set(FIRING, true);
+			case MechActionPayload.SWITCH_GUN -> {
+				this.entityData.set(GATLING_MODE, !this.isGatlingMode());
+				this.playSound(SoundEvents.PISTON_EXTEND, 0.8F, 1.6F);
+			}
 			case MechActionPayload.JET_START -> this.entityData.set(JETTING, true);
 			case MechActionPayload.FIRE_MISSILES -> {
 				if (this.salvo == 0) {
@@ -479,7 +513,7 @@ public class MechEntity extends PathfinderMob {
 
 		Player pilot = this.getControllingPassenger() instanceof Player player && this.isSealed() ? player : null;
 
-		// 機砲
+		// 右鍵武器：機砲或旋轉機槍。沒在用的那一把會持續降溫
 		if (this.cannonTimer > 0) {
 			this.cannonTimer--;
 		}
@@ -489,12 +523,16 @@ public class MechEntity extends PathfinderMob {
 				this.cannonTimer = CANNON_INTERVAL;
 				this.fireCannon(level, pilot);
 			}
-		} else if (this.getHeat() > 0) {
-			this.entityData.set(HEAT, this.getHeat() - 1);
+		} else if (this.entityData.get(HEAT) > 0) {
+			this.coolDown(HEAT, OVERHEATED);
+		}
 
-			if (this.isOverheated() && this.getHeat() <= HEAT_RESUME) {
-				this.entityData.set(OVERHEATED, false);
+		if (pilot != null && this.isGatlingFiring()) {
+			if (this.barrelSpeed >= GATLING_SPIN) {
+				this.fireGatling(level, pilot);
 			}
+		} else if (this.entityData.get(GUN_HEAT) > 0) {
+			this.coolDown(GUN_HEAT, GUN_OVERHEATED);
 		}
 
 		// 飛彈
@@ -514,20 +552,68 @@ public class MechEntity extends PathfinderMob {
 		}
 	}
 
+	/** 12 管齊射。每發打碎命中的方塊和緊鄰的六格。 */
 	private void fireCannon(ServerLevel level, Player pilot) {
-		int heat = Math.min(100, this.getHeat() + HEAT_PER_SHOT);
-		this.entityData.set(HEAT, heat);
+		this.addHeat(HEAT, OVERHEATED, CANNON_HEAT);
+		this.entityData.set(VOLLEY_COUNT, this.entityData.get(VOLLEY_COUNT) + 1);
+		DamageSource source = damageSource(level, pilot, CANNON_DAMAGE_TYPE);
+		Vec3 look = pilot.getLookAngle();
 
-		if (heat >= 100) {
-			this.entityData.set(OVERHEATED, true);
-			this.playSound(SoundEvents.FIRE_EXTINGUISH, 1.0F, 0.8F);
+		for (int i = 0; i < CANNON_BARRELS; i++) {
+			// 4 x 3 排列的砲口
+			Vec3 muzzle = this.bodyPoint(-0.81 + (i % 4 - 1.5) * 0.11, 1.42 + (i / 4 - 1) * 0.125, 0.0).add(look.scale(1.35));
+			BlockPos hit = this.shoot(level, pilot, muzzle, CANNON_SPREAD, CANNON_RANGE, source, CANNON_DAMAGE, 0.16);
+
+			if (hit != null) {
+				this.breakBlock(level, pilot, hit, CANNON_MAX_HARDNESS);
+
+				for (Direction direction : Direction.values()) {
+					this.breakBlock(level, pilot, hit.relative(direction), CANNON_MAX_HARDNESS);
+				}
+			}
 		}
 
-		// 從駕駛員的視線射出，準星指哪打哪；加一點散布
+		this.playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.2F, 1.3F);
+	}
+
+	private void fireGatling(ServerLevel level, Player pilot) {
+		this.addHeat(GUN_HEAT, GUN_OVERHEATED, GATLING_HEAT);
+		Vec3 muzzle = this.bodyPoint(-0.62, 2.67, 0.0).add(pilot.getLookAngle().scale(0.75));
+		BlockPos hit = this.shoot(level, pilot, muzzle, GATLING_SPREAD, GATLING_RANGE, damageSource(level, pilot, GATLING_DAMAGE_TYPE), GATLING_DAMAGE, 0.3);
+
+		if (hit != null) {
+			this.breakBlock(level, pilot, hit, GATLING_MAX_HARDNESS);
+		}
+
+		if (this.tickCount % 2 == 0) {
+			this.playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 0.8F, 1.4F + this.random.nextFloat() * 0.2F);
+		}
+	}
+
+	private void addHeat(EntityDataAccessor<Integer> heat, EntityDataAccessor<Boolean> overheated, int amount) {
+		int value = Math.min(100, this.entityData.get(heat) + amount);
+		this.entityData.set(heat, value);
+
+		if (value >= 100) {
+			this.entityData.set(overheated, true);
+			this.playSound(SoundEvents.FIRE_EXTINGUISH, 1.0F, 0.8F);
+		}
+	}
+
+	private void coolDown(EntityDataAccessor<Integer> heat, EntityDataAccessor<Boolean> overheated) {
+		int value = Math.max(0, this.entityData.get(heat) - 1);
+		this.entityData.set(heat, value);
+
+		if (value <= HEAT_RESUME) {
+			this.entityData.set(overheated, false);
+		}
+	}
+
+	/** 從駕駛員的視線射出一發，準星指哪打哪。打中方塊時回傳位置，否則回傳 null。 */
+	private @Nullable BlockPos shoot(ServerLevel level, Player pilot, Vec3 muzzle, double spread, double range, DamageSource source, float damage, double tracerStep) {
 		Vec3 from = pilot.getEyePosition();
-		Vec3 look = pilot.getLookAngle();
-		Vec3 spread = new Vec3(this.random.nextGaussian(), this.random.nextGaussian(), this.random.nextGaussian()).scale(0.012);
-		Vec3 to = from.add(look.add(spread).normalize().scale(CANNON_RANGE));
+		Vec3 scatter = new Vec3(this.random.nextGaussian(), this.random.nextGaussian(), this.random.nextGaussian()).scale(spread);
+		Vec3 to = from.add(pilot.getLookAngle().add(scatter).normalize().scale(range));
 		BlockHitResult blockResult = clipBlocks(level, from, to, this);
 		boolean hitBlock = blockResult.getType() != HitResult.Type.MISS;
 		Vec3 end = hitBlock ? blockResult.getLocation() : to;
@@ -550,35 +636,33 @@ public class MechEntity extends PathfinderMob {
 		}
 
 		if (victim != null) {
-			victim.hurtServer(level, cannonDamage(level, pilot), CANNON_DAMAGE);
-		} else if (hitBlock) {
-			this.breakBlock(level, pilot, blockResult.getBlockPos());
+			victim.hurtServer(level, source, damage);
 		}
 
 		// 砲口火光、曳光與彈著點
-		Vec3 muzzle = this.bodyPoint(-0.81, 1.5, 0.0).add(look.scale(1.25));
 		Vec3 path = end.subtract(muzzle);
-		level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 2, 0.03, 0.03, 0.03, 0.02);
+		level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, 1, 0.03, 0.03, 0.03, 0.02);
 
-		for (double step = 0.1; step < 1.0; step += 0.12) {
+		for (double step = 0.1; step < 1.0; step += tracerStep) {
 			Vec3 point = muzzle.add(path.scale(step));
 			level.sendParticles(ParticleTypes.CRIT, point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
 		}
 
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, end.x, end.y, end.z, 1, 0.05, 0.05, 0.05, 0.0);
-		this.playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, 0.7F + this.random.nextFloat() * 0.15F);
+		return victim == null && hitBlock ? blockResult.getBlockPos() : null;
 	}
 
-	/** 自訂傷害類型：標籤設定了不受受傷無敵時間影響，也不擊退，連射才會每發都算。 */
-	private static DamageSource cannonDamage(ServerLevel level, Player pilot) {
-		return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(CANNON_DAMAGE_TYPE), pilot);
+	/** 自訂傷害類型：標籤設定了不受受傷無敵時間影響，也不擊退，連射和齊射才會每發都算。 */
+	private static DamageSource damageSource(ServerLevel level, Player pilot, ResourceKey<DamageType> type) {
+		return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type), pilot);
 	}
 
-	/** 機砲每發打碎一個方塊，會掉落物品。太硬的、基岩和受保護的區域打不動。 */
-	private void breakBlock(ServerLevel level, Player pilot, BlockPos pos) {
-		float hardness = level.getBlockState(pos).getDestroySpeed(level, pos);
+	/** 打碎方塊並掉落物品。太硬的、基岩、液體和受保護的區域打不動。 */
+	private void breakBlock(ServerLevel level, Player pilot, BlockPos pos, float maxHardness) {
+		BlockState state = level.getBlockState(pos);
+		float hardness = state.getDestroySpeed(level, pos);
 
-		if (hardness >= 0.0F && hardness <= CANNON_MAX_HARDNESS && level.mayInteract(pilot, pos)) {
+		if (!state.isAir() && hardness >= 0.0F && hardness <= maxHardness && level.mayInteract(pilot, pos)) {
 			level.destroyBlock(pos, true, this);
 		}
 	}
@@ -652,15 +736,29 @@ public class MechEntity extends PathfinderMob {
 	}
 
 	public boolean isCannonFiring() {
-		return this.entityData.get(FIRING) && !this.isOverheated();
+		return this.entityData.get(FIRING) && !this.isGatlingMode() && !this.entityData.get(OVERHEATED);
 	}
 
+	public boolean isGatlingFiring() {
+		return this.entityData.get(FIRING) && this.isGatlingMode() && !this.entityData.get(GUN_OVERHEATED);
+	}
+
+	public boolean isGatlingMode() {
+		return this.entityData.get(GATLING_MODE);
+	}
+
+	/** 機砲後座：剛開火是 1，慢慢回到 0。 */
+	public float getRecoil(float partialTick) {
+		return Mth.clamp((this.recoilTicks - partialTick) / RECOIL_TICKS, 0.0F, 1.0F);
+	}
+
+	/** 目前選用的右鍵武器是否過熱。 */
 	public boolean isOverheated() {
-		return this.entityData.get(OVERHEATED);
+		return this.entityData.get(this.isGatlingMode() ? GUN_OVERHEATED : OVERHEATED);
 	}
 
 	public int getHeat() {
-		return this.entityData.get(HEAT);
+		return this.entityData.get(this.isGatlingMode() ? GUN_HEAT : HEAT);
 	}
 
 	public int getMissiles() {
@@ -709,6 +807,7 @@ public class MechEntity extends PathfinderMob {
 		super.addAdditionalSaveData(output);
 		output.putInt("hatch_open", this.isHatchOpen() ? 1 : 0);
 		output.putInt("blade_mode", this.isBladeMode() ? 1 : 0);
+		output.putInt("gatling_mode", this.isGatlingMode() ? 1 : 0);
 		output.putInt("missiles", this.getMissiles());
 	}
 
@@ -717,6 +816,7 @@ public class MechEntity extends PathfinderMob {
 		super.readAdditionalSaveData(input);
 		this.entityData.set(HATCH_OPEN, input.getInt("hatch_open").orElse(0) == 1);
 		this.entityData.set(BLADE_MODE, input.getInt("blade_mode").orElse(0) == 1);
+		this.entityData.set(GATLING_MODE, input.getInt("gatling_mode").orElse(0) == 1);
 		this.entityData.set(MISSILES, Mth.clamp(input.getInt("missiles").orElse(MAX_MISSILES), 0, MAX_MISSILES));
 		this.hatch = this.hatchO = this.isHatchOpen() ? 1.0F : 0.0F;
 		this.blade = this.bladeO = this.isBladeMode() ? 1.0F : 0.0F;

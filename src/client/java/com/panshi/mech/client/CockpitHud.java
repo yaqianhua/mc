@@ -97,8 +97,11 @@ public final class CockpitHud {
 
 	private static void drawWeapons(GuiGraphicsExtractor graphics, Font font, MechEntity mech, int x, int y) {
 		boolean hot = mech.isOverheated();
-		graphics.fill(x, y, x + 124, y + 66, PANEL);
-		graphics.fill(x, y, x + 2, y + 66, hot ? RED : AMBER);
+		graphics.fill(x, y, x + 124, y + 81, PANEL);
+		graphics.fill(x, y, x + 2, y + 81, hot ? RED : AMBER);
+
+		graphics.text(font, Component.translatable(mech.isGatlingMode() ? "hud.panshi_mech.gatling" : "hud.panshi_mech.cannon"), x + 8, y + 5, AMBER);
+		y += 15;
 
 		graphics.text(font, Component.translatable("hud.panshi_mech.fuel"), x + 8, y + 5, AMBER);
 		gauge(graphics, x + 62, y + 7, mech.getFuel() / (float) MechEntity.MAX_FUEL, AMBER);

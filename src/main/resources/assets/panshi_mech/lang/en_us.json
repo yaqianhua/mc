@@ -2,8 +2,8 @@
   "entity.panshi_mech.missile": "Panshi Missile",
   "key.panshi_mech.fire_missiles": "Fire Shoulder Missiles",
   "hud.panshi_mech.fuel": "FUEL",
-  "hud.panshi_mech.heat": "CANNON HEAT",
-  "hud.panshi_mech.overheat": "OVERHEATED",
+  "hud.panshi_mech.heat": "HEAT",
+  "hud.panshi_mech.overheat": "TOO HOT",
   "hud.panshi_mech.missiles": "MISSILES",
   "hud.panshi_mech.lock": "LOCK: ",
   "hud.panshi_mech.no_lock": "NO LOCK",
@@ -18,5 +18,10 @@
   "hud.panshi_mech.sealing": "SEALING HATCH",
   "hud.panshi_mech.warning": "WARNING: HULL CRITICAL",
   "death.attack.panshi_mech.cannon": "%1$s was shredded by %2$s's autocannon",
-  "death.attack.panshi_mech.cannon.player": "%1$s was shredded by %2$s's autocannon"
+  "death.attack.panshi_mech.cannon.player": "%1$s was shredded by %2$s's autocannon",
+  "hud.panshi_mech.cannon": "GUN: 12-BARREL CANNON",
+  "hud.panshi_mech.gatling": "GUN: ROTARY",
+  "key.panshi_mech.switch_gun": "Switch Cannon / Rotary Gun",
+  "death.attack.panshi_mech.gatling": "%1$s was riddled by %2$s's rotary gun",
+  "death.attack.panshi_mech.gatling.player": "%1$s was riddled by %2$s's rotary gun"
 }

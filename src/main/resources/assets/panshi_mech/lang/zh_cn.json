@@ -2,8 +2,8 @@
   "entity.panshi_mech.missile": "磐石导弹",
   "key.panshi_mech.fire_missiles": "发射肩载导弹",
   "hud.panshi_mech.fuel": "喷射燃料",
-  "hud.panshi_mech.heat": "机炮温度",
-  "hud.panshi_mech.overheat": "机炮过热",
+  "hud.panshi_mech.heat": "武器温度",
+  "hud.panshi_mech.overheat": "武器过热",
   "hud.panshi_mech.missiles": "导弹",
   "hud.panshi_mech.lock": "锁定：",
   "hud.panshi_mech.no_lock": "未锁定",
@@ -18,5 +18,10 @@
   "hud.panshi_mech.sealing": "舱门锁定中",
   "hud.panshi_mech.warning": "警告：装甲严重受损",
   "death.attack.panshi_mech.cannon": "%1$s 被 %2$s 的机炮击毙",
-  "death.attack.panshi_mech.cannon.player": "%1$s 被 %2$s 的机炮击毙"
+  "death.attack.panshi_mech.cannon.player": "%1$s 被 %2$s 的机炮击毙",
+  "hud.panshi_mech.cannon": "右手：12 连装机炮",
+  "hud.panshi_mech.gatling": "右手：旋转机枪",
+  "key.panshi_mech.switch_gun": "切换机炮／旋转机枪",
+  "death.attack.panshi_mech.gatling": "%1$s 被 %2$s 的旋转机枪扫成蜂窝",
+  "death.attack.panshi_mech.gatling.player": "%1$s 被 %2$s 的旋转机枪扫成蜂窝"
 }

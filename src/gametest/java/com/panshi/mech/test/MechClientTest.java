@@ -105,7 +105,7 @@ public class MechClientTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.takeScreenshot("6-cannon");
 			float left = server.computeOnServer(MechClientTest::enemyHealth);
-			check("cannon hurts, " + health + " -> " + left, health - left > 10.0F);
+			check("cannon hurts, " + health + " -> " + left, left <= 0.0F);
 			server.runCommand("kill @e[type=husk]");
 			context.waitTicks(30);
 
@@ -116,9 +116,28 @@ public class MechClientTest implements FabricClientGameTest {
 			context.getInput().holdKeyFor(options -> options.keyUse, 30);
 			context.waitTicks(5);
 			int broken = server.computeOnServer(s -> countAir(s, wall.offset(-4, 0, 0), wall.offset(4, 5, 0)));
-			check("cannon breaks stone, " + broken, broken > 0);
+			check("cannon breaks stone, " + broken, broken > 8);
 			context.takeScreenshot("7-wall");
 			server.runCommand("fill " + at(wall.offset(-4, 0, 0)) + " " + at(wall.offset(4, 5, 0)) + " air");
+
+			// 旋轉機槍：打血量 100 的鐵巨人大小目標
+			context.waitTicks(60);
+			context.getInput().pressKey(InputConstants.KEY_V);
+			context.waitTicks(5);
+			check("switches to rotary gun", server.computeOnServer(s -> findMech(s).isGatlingMode()));
+			server.runCommand("execute at @p run summon ravager ~ ~-0.7 ~10 {NoAI:1b}");
+			context.waitTicks(5);
+			health = server.computeOnServer(MechClientTest::enemyHealth);
+			context.getInput().holdKeyFor(options -> options.keyUse, 40);
+			context.waitTicks(2);
+			context.takeScreenshot("7b-rotary");
+			left = server.computeOnServer(MechClientTest::enemyHealth);
+			int gunHeat = server.computeOnServer(s -> findMech(s).getHeat());
+			check("rotary gun shreds, " + health + " -> " + left + " heat " + gunHeat, health - left > 40.0F);
+			server.runCommand("kill @e[type=ravager]");
+			context.getInput().holdKeyFor(options -> options.keyUse, 130);
+			check("rotary gun overheats", server.computeOnServer(s -> findMech(s).isOverheated()));
+			context.waitTicks(25);
 
 			// 動力拳，再換鏈鋸刃
 			server.runCommand("execute at @p run summon husk ~ ~-0.7 ~2.6 {NoAI:1b}");

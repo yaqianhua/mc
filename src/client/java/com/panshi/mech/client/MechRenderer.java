@@ -37,6 +37,7 @@ public class MechRenderer extends MobRenderer<MechEntity, MechRenderState, MechM
 		state.blade = mech.getBlade(partialTick);
 		state.swing = mech.getSwing(partialTick);
 		state.barrelSpin = mech.getBarrelSpin(partialTick);
+		state.recoil = mech.getRecoil(partialTick);
 		state.jetting = mech.isJetting();
 		state.missiles = mech.getMissiles();
 

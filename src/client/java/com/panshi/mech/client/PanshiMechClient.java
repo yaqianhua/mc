@@ -56,6 +56,13 @@ public class PanshiMechClient implements ClientModInitializer {
 				category
 		));
 
+		KeyMapping switchGun = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.panshi_mech.switch_gun",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_V,
+				category
+		));
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (this.sendDelay > 0) {
 				this.sendDelay--;
@@ -64,6 +71,12 @@ public class PanshiMechClient implements ClientModInitializer {
 			while (switchWeapon.consumeClick()) {
 				if (client.player != null && client.player.getVehicle() instanceof MechEntity) {
 					send(MechActionPayload.SWITCH_WEAPON);
+				}
+			}
+
+			while (switchGun.consumeClick()) {
+				if (client.player != null && client.player.getVehicle() instanceof MechEntity) {
+					send(MechActionPayload.SWITCH_GUN);
 				}
 			}
 

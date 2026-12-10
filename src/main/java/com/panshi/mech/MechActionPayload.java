@@ -14,6 +14,7 @@ public record MechActionPayload(int action) implements CustomPacketPayload {
 	public static final int JET_START = 4;
 	public static final int JET_STOP = 5;
 	public static final int FIRE_MISSILES = 6;
+	public static final int SWITCH_GUN = 7;
 
 	public static final CustomPacketPayload.Type<MechActionPayload> TYPE = new CustomPacketPayload.Type<>(PanshiMech.id("action"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MechActionPayload> CODEC =
