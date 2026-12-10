@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "panshi_mech_test",
+  "version": "1.0.0",
+  "name": "Panshi Mech Test",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.panshi.mech.test.MechClientTest"
+    ]
+  }
+}
