@@ -38,9 +38,10 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
       - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers xvfb
-      - run: chmod +x ./gradlew && ./gradlew runProductionClientGameTest
+      - run: chmod +x ./gradlew && xvfb-run -a ./gradlew runClientGameTest
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: Screenshots
           path: build/run/clientGameTest/screenshots
+          if-no-files-found: error
