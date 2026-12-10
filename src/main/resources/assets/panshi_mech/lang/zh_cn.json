@@ -16,5 +16,7 @@
   "hud.panshi_mech.hull": "装甲",
   "hud.panshi_mech.speed": "速度",
   "hud.panshi_mech.sealing": "舱门锁定中",
-  "hud.panshi_mech.warning": "警告：装甲严重受损"
+  "hud.panshi_mech.warning": "警告：装甲严重受损",
+  "death.attack.panshi_mech.cannon": "%1$s 被 %2$s 的机炮击毙",
+  "death.attack.panshi_mech.cannon.player": "%1$s 被 %2$s 的机炮击毙"
 }

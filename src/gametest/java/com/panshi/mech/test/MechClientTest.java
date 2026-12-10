@@ -105,7 +105,7 @@ public class MechClientTest implements FabricClientGameTest {
 			context.waitTicks(2);
 			context.takeScreenshot("6-cannon");
 			float left = server.computeOnServer(MechClientTest::enemyHealth);
-			check("cannon hurts, " + health + " -> " + left, health > 0.0F && left < health);
+			check("cannon hurts, " + health + " -> " + left, health - left > 10.0F);
 			server.runCommand("kill @e[type=husk]");
 			context.waitTicks(30);
 

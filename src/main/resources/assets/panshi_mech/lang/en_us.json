@@ -16,5 +16,7 @@
   "hud.panshi_mech.hull": "HULL",
   "hud.panshi_mech.speed": "SPEED",
   "hud.panshi_mech.sealing": "SEALING HATCH",
-  "hud.panshi_mech.warning": "WARNING: HULL CRITICAL"
+  "hud.panshi_mech.warning": "WARNING: HULL CRITICAL",
+  "death.attack.panshi_mech.cannon": "%1$s was shredded by %2$s's autocannon",
+  "death.attack.panshi_mech.cannon.player": "%1$s was shredded by %2$s's autocannon"
 }

@@ -7,9 +7,11 @@ import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -17,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,6 +64,7 @@ public class MechEntity extends PathfinderMob {
 	private static final double JET_FORWARD = 0.045;
 
 	private static final int CANNON_INTERVAL = 3; // 每幾刻射一發
+	private static final ResourceKey<DamageType> CANNON_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, PanshiMech.id("cannon"));
 	private static final float CANNON_DAMAGE = 3.5F;
 	private static final double CANNON_RANGE = 48.0;
 	private static final float CANNON_MAX_HARDNESS = 5.0F; // 打得碎的最硬方塊：石頭 1.5、礦石 3、鐵方塊 5、黑曜石 50
@@ -546,8 +550,7 @@ public class MechEntity extends PathfinderMob {
 		}
 
 		if (victim != null) {
-			victim.setInvulnerableTime(0); // 連射武器不吃受傷無敵時間
-			victim.hurtServer(level, this.damageSources().playerAttack(pilot), CANNON_DAMAGE);
+			victim.hurtServer(level, cannonDamage(level, pilot), CANNON_DAMAGE);
 		} else if (hitBlock) {
 			this.breakBlock(level, pilot, blockResult.getBlockPos());
 		}
@@ -564,6 +567,11 @@ public class MechEntity extends PathfinderMob {
 
 		level.sendParticles(ParticleTypes.LARGE_SMOKE, end.x, end.y, end.z, 1, 0.05, 0.05, 0.05, 0.0);
 		this.playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, 0.7F + this.random.nextFloat() * 0.15F);
+	}
+
+	/** 自訂傷害類型：標籤設定了不受受傷無敵時間影響，也不擊退，連射才會每發都算。 */
+	private static DamageSource cannonDamage(ServerLevel level, Player pilot) {
+		return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(CANNON_DAMAGE_TYPE), pilot);
 	}
 
 	/** 機砲每發打碎一個方塊，會掉落物品。太硬的、基岩和受保護的區域打不動。 */
