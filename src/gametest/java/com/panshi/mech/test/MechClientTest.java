@@ -96,7 +96,8 @@ public class MechClientTest implements FabricClientGameTest {
 
 			for (int i = 0; i < 15; i++) {
 				context.waitTick();
-				trace.append(server.computeOnServer(s -> findMech(s).getHeat() + "/" + enemyHealth(s) + "/" + player(s).getXRot() + "@" + s.getTickCount())).append(' ');
+				String step = server.computeOnServer(s -> findMech(s).getHeat() + "/" + enemyHealth(s) + "/" + player(s).getXRot() + "@" + s.getTickCount());
+				trace.append(step).append(' ');
 			}
 
 			context.getInput().releaseKey(options -> options.keyUse);
