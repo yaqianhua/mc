@@ -46,7 +46,7 @@ import org.jspecify.annotations.Nullable;
 public class MechEntity extends PathfinderMob {
 	// ---- 想調手感，改這些數字 ----
 	private static final double MAX_HEALTH = 120.0;
-	private static final double WALK_SPEED = 0.23;
+	private static final double WALK_SPEED = 0.13;
 	private static final double JUMP_POWER = 0.55;
 	private static final int HATCH_TICKS = 30; // 開關艙時間，20 = 1 秒
 	private static final float FIST_DAMAGE = 18.0F;

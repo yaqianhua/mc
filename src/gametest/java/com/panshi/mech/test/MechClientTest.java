@@ -91,7 +91,16 @@ public class MechClientTest implements FabricClientGameTest {
 			server.runCommand("execute at @p run summon husk ~ ~-0.7 ~10 {NoAI:1b}");
 			context.waitTicks(5);
 			float health = server.computeOnServer(MechClientTest::enemyHealth);
-			context.getInput().holdKeyFor(options -> options.keyUse, 15);
+			context.getInput().holdKey(options -> options.keyUse);
+			StringBuilder trace = new StringBuilder();
+
+			for (int i = 0; i < 15; i++) {
+				context.waitTick();
+				trace.append(server.computeOnServer(s -> findMech(s).getHeat() + "/" + enemyHealth(s) + "/" + player(s).getXRot() + "@" + s.getTickCount())).append(' ');
+			}
+
+			context.getInput().releaseKey(options -> options.keyUse);
+			System.out.println("MECHTEST heat/health/pitch@tick " + trace);
 			context.waitTicks(2);
 			context.takeScreenshot("6-cannon");
 			float left = server.computeOnServer(MechClientTest::enemyHealth);
