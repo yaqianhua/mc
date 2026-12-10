@@ -2,11 +2,12 @@ package com.panshi.mech;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -69,7 +70,7 @@ public class MechEntity extends PathfinderMob {
 	private static final int CANNON_INTERVAL = 30; // 兩次齊射的間隔，20 = 1 秒
 	private static final ResourceKey<DamageType> CANNON_DAMAGE_TYPE = ResourceKey.create(Registries.DAMAGE_TYPE, PanshiMech.id("cannon"));
 	private static final float CANNON_DAMAGE = 8.0F; // 每發；12 發全中是 96
-	private static final double CANNON_SPREAD = 0.022;
+	private static final double CANNON_SPREAD = 0.028;
 	private static final double CANNON_RANGE = 48.0;
 	private static final float CANNON_MAX_HARDNESS = 5.0F; // 打得碎的最硬方塊：石頭 1.5、礦石 3、鐵方塊 5、黑曜石 50
 	private static final int CANNON_HEAT = 25; // 每次齊射增加的溫度，滿 100 過熱
@@ -552,12 +553,13 @@ public class MechEntity extends PathfinderMob {
 		}
 	}
 
-	/** 12 管齊射。每發打碎命中的方塊和緊鄰的六格。 */
+	/** 12 管齊射。每發打碎命中點周圍 3x3x3 的方塊。 */
 	private void fireCannon(ServerLevel level, Player pilot) {
 		this.addHeat(HEAT, OVERHEATED, CANNON_HEAT);
 		this.entityData.set(VOLLEY_COUNT, this.entityData.get(VOLLEY_COUNT) + 1);
 		DamageSource source = damageSource(level, pilot, CANNON_DAMAGE_TYPE);
 		Vec3 look = pilot.getLookAngle();
+		Set<BlockPos> hits = new HashSet<>();
 
 		for (int i = 0; i < CANNON_BARRELS; i++) {
 			// 4 x 3 排列的砲口
@@ -565,11 +567,14 @@ public class MechEntity extends PathfinderMob {
 			BlockPos hit = this.shoot(level, pilot, muzzle, CANNON_SPREAD, CANNON_RANGE, source, CANNON_DAMAGE, 0.16);
 
 			if (hit != null) {
-				this.breakBlock(level, pilot, hit, CANNON_MAX_HARDNESS);
+				hits.add(hit);
+			}
+		}
 
-				for (Direction direction : Direction.values()) {
-					this.breakBlock(level, pilot, hit.relative(direction), CANNON_MAX_HARDNESS);
-				}
+		// 12 發都算完才破壞，否則後面的砲彈會從前一發打出的洞飛過去
+		for (BlockPos hit : hits) {
+			for (BlockPos pos : BlockPos.betweenClosed(hit.offset(-1, -1, -1), hit.offset(1, 1, 1))) {
+				this.breakBlock(level, pilot, pos.immutable(), CANNON_MAX_HARDNESS);
 			}
 		}
 

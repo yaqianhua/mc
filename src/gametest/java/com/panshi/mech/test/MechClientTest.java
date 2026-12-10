@@ -120,7 +120,18 @@ public class MechClientTest implements FabricClientGameTest {
 			context.takeScreenshot("7-wall");
 			server.runCommand("fill " + at(wall.offset(-4, 0, 0)) + " " + at(wall.offset(4, 5, 0)) + " air");
 
-			// 旋轉機槍：打血量 100 的鐵巨人大小目標
+			// 單次齊射對大型目標的傷害
+			context.waitTicks(40);
+			server.runCommand("execute at @p run summon ravager ~ ~-0.7 ~10 {NoAI:1b}");
+			context.waitTicks(5);
+			health = server.computeOnServer(MechClientTest::enemyHealth);
+			context.getInput().holdKeyFor(options -> options.keyUse, 5);
+			context.waitTicks(5);
+			left = server.computeOnServer(MechClientTest::enemyHealth);
+			check("one volley hits hard, " + health + " -> " + left, health - left > 60.0F);
+			server.runCommand("kill @e[type=ravager]");
+
+			// 旋轉機槍
 			context.waitTicks(60);
 			context.getInput().pressKey(InputConstants.KEY_V);
 			context.waitTicks(5);
